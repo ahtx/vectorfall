@@ -44,6 +44,29 @@ def _get(url, ua=UA_WEB, tries=3):
     return None
 
 
+class SourceDown(ValueError):
+    """An upstream source returned nothing or something that is not JSON.
+
+    ValueError, so the API answers 400 bad_input with this message instead of a 500
+    traceback: the caller has to know which download failed, not that json choked.
+    """
+
+
+def _text(b, what):
+    if not b:
+        raise SourceDown("the download of {} returned nothing — check this machine's network and try again".format(what))
+    return b.decode("utf-8", "replace")
+
+
+def _json(b, what):
+    if not b:
+        raise SourceDown("the download of {} returned nothing — check this machine's network and try again".format(what))
+    try:
+        return json.loads(b)
+    except ValueError as e:
+        raise SourceDown("{} did not return JSON ({}): {}".format(what, e, b[:120]))
+
+
 def _cache(name, fetch, refresh=False):
     p = os.path.join(ROOT, "raw", name)
     if not refresh and os.path.exists(p):
@@ -76,7 +99,8 @@ def _plain(s):
 
 
 def constituents(refresh=False):
-    w = _cache("sp500.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&action=raw"), refresh).decode()
+    w = _text(_cache("sp500.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&action=raw"), refresh),
+              "the S&P 500 list on Wikipedia")
     t = w[w.index('id="constituents"'):]
     t = t[:t.index("\n|}")]
     out = []
@@ -90,7 +114,8 @@ def constituents(refresh=False):
 
 
 def changes(refresh=False):
-    w = _cache("hist.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=Historical_components_of_the_S%26P_500&action=raw"), refresh).decode()
+    w = _text(_cache("hist.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=Historical_components_of_the_S%26P_500&action=raw"), refresh),
+              "the S&P 500 change history on Wikipedia")
     t = w[w.index('id="changes"'):]
     t = t[:t.index("\n|}")]
     out = []
@@ -138,7 +163,7 @@ def membership(cons, chg, dates):
 # ---------------------------------------------------------------- SEC
 def ticker_ciks(refresh=False):
     b = _cache("company_tickers.json", lambda: _get("https://www.sec.gov/files/company_tickers.json", UA_SEC), refresh)
-    return {v["ticker"].upper().replace("-", "."): int(v["cik_str"]) for v in json.loads(b).values()}
+    return {v["ticker"].upper().replace("-", "."): int(v["cik_str"]) for v in _json(b, "the SEC ticker list").values()}
 
 
 _NAMES = {}
