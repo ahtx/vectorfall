@@ -49,10 +49,14 @@ On newer cards, the driver compiles the PTX code for the card.
 | Maxwell | sm_50 to sm_53 | GTX 750/900, Quadro K1200, M4000 | 580 or earlier (580 is the last branch for Maxwell) | Tested: Quadro K1200 |
 | Pascal | sm_60 to sm_62 | GTX 10 series, Quadro P series, Tesla P100 | 580 or earlier | Tested: GTX 1080 |
 | Volta | sm_70, sm_72 | Titan V, Tesla V100 | 580 or earlier | Expected to work, not tested yet |
-| Turing | sm_75 | RTX 20 series, GTX 16 series, T4 | current | Expected to work, not tested yet |
+| Turing | sm_75 | RTX 20 series, GTX 16 series, T4 | current | Tested: RTX 2080 Ti |
 | Ampere | sm_80 to sm_87 | RTX 30 series, A100, A2000 | current | RTX 3080 tested with the rc3 image (PTX) |
 | Ada Lovelace | sm_89 | RTX 40 series, L4 | current | Expected to work (PTX), not tested yet |
 | Hopper, Blackwell | sm_90 to sm_120 | H100, RTX 50 series | current | Expected to work (PTX), not tested yet |
+
+Turing was checked on an RTX 2080 Ti (11 GB, compute capability 7.5, driver 610.88) with this image: the
+server starts and reports `cc: 7.5 (sm_75)`, and `console.run` executes a 2048x2048 float32 matrix
+multiply on the card in 1.3 s (CuPy 9.6.0). Nothing in the image needs sm_80 or newer.
 
 Driver notes:
 

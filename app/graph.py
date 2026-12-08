@@ -34,6 +34,10 @@ class GraphBackend:
     def get_node(self, nid):
         raise NotImplementedError
 
+    def find_node(self, label):
+        """Every node whose label matches exactly (case-insensitive, any kind), oldest first."""
+        raise NotImplementedError
+
     def add_edge(self, src, dst, rel, props=None, source=""):
         """Create an edge between two existing node ids (a duplicate src/rel/dst returns the existing edge)."""
         raise NotImplementedError
@@ -60,6 +64,26 @@ class GraphBackend:
     def stats(self):
         """{"nodes": n, "edges": m, "kinds": {...}, "relations": {...}, "backend": name}"""
         raise NotImplementedError
+
+
+def resolve_ref(b, ref):
+    """Id or label → node id.
+
+    A label resolves against the nodes that already exist: exactly one node with that label
+    (any kind) is the one the caller means — the edge hangs off it instead of off a fresh,
+    kind-less duplicate. Only an unknown label creates a node. Two nodes sharing a label in
+    different kinds are ambiguous, so the caller is asked for the id rather than a coin flip.
+    """
+    s = str(ref).strip()
+    if s.isdigit() and b.get_node(int(s)):
+        return int(s)
+    hits = b.find_node(s)
+    if len(hits) == 1:
+        return hits[0]["id"]
+    if len(hits) > 1:
+        raise ValueError("the label {!r} matches {} nodes (ids {}); pass the id you mean".format(
+            s, len(hits), ", ".join(str(n["id"]) for n in hits[:8])))
+    return b.add_node(s)["id"]
 
 
 class SQLiteBackend(GraphBackend):
@@ -111,6 +135,12 @@ class SQLiteBackend(GraphBackend):
         with self.lock:
             r = self.db.execute("SELECT * FROM nodes WHERE id = ?", (int(nid),)).fetchone()
         return self._node(r) if r else None
+
+    def find_node(self, label):
+        with self.lock:
+            rows = self.db.execute("SELECT * FROM nodes WHERE label = ? COLLATE NOCASE ORDER BY id",
+                                   ((label or "").strip(),)).fetchall()
+        return [self._node(r) for r in rows]
 
     def add_edge(self, src, dst, rel, props=None, source=""):
         rel = (rel or "").strip()
