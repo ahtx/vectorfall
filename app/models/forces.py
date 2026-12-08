@@ -69,7 +69,10 @@ def futures(world, id, horizon, own, vol, persist, drift, window, calibrated, pa
        "Run the futures method from many past starting points on every body, score it for each blend of own history "
        "(CRPS, 80% band coverage) against no change, and save the best blend and the band widening.",
        fields=[WORLD], device="cpu", mutating=True, long=True, timeout=1800)
-def futures_check(world, job=None):
+def futures_check(job, world):
+    # Long models are called as fn(job, **params) — job must be the first parameter.
+    # When `world` came first, the request's world keyword collided with the job argument
+    # and every call died with "got multiple values for argument 'world'".
     from .. import futures as FU
     return FU.backtest(world, job=job)
 
