@@ -125,7 +125,5 @@ def _obj(v):
 
 
 def _nid(b, ref):
-    s = str(ref).strip()
-    if s.isdigit() and b.get_node(int(s)):
-        return int(s)
-    return b.add_node(s)["id"]
+    """Id or label → node id (the rule lives in app.graph.resolve_ref, so it is testable without a GPU)."""
+    return G.resolve_ref(b, ref)
