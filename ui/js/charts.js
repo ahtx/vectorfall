@@ -1,4 +1,5 @@
 // Tiny canvas charts in the VectorFall style: crisp on HiDPI, red for the answer, blue for reference, mono labels.
+import { t } from "./i18n.js";
 const C = { red: "#ff2a1a", rosso: "#d40000", blue: "#3fa9f5", yel: "#ffd300", grid: "rgba(255,255,255,.06)", axis: "rgba(255,255,255,.16)", txt: "#8a8b93", ink: "#e8e8ea" };
 export const PALETTE = ["#ff2a1a", "#3fa9f5", "#ffd300", "#2fd38a", "#c084fc", "#ff8a3d", "#5eead4", "#f472b6", "#a3e635", "#94a3b8", "#fb7185", "#38bdf8"];
 
@@ -111,7 +112,7 @@ export function hist(canvas, { edges, y, h, marker, unit, color, mlabel = "deadl
   });
   if (marker != null) {
     const mx = f.X(marker); s.g.strokeStyle = "#fff"; s.g.setLineDash([5, 4]); s.g.beginPath(); s.g.moveTo(mx, 10); s.g.lineTo(mx, s.h - 26); s.g.stroke(); s.g.setLineDash([]);
-    s.g.fillStyle = "#fff"; s.g.textAlign = "left"; s.g.fillText(" " + mlabel, mx, 22);
+    s.g.fillStyle = "#fff"; s.g.textAlign = "left"; s.g.fillText(" " + t("canvas." + mlabel, mlabel), mx, 22);
   }
 }
 

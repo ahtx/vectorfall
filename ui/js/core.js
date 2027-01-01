@@ -1,4 +1,5 @@
 // VectorFall core: API, router, the live machine strip in the top bar, background-job tracking, toasts, icons.
+import { t } from "./i18n.js";
 export const $ = (s, e = document) => e.querySelector(s);
 export const $$ = (s, e = document) => [...e.querySelectorAll(s)];
 export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -137,18 +138,19 @@ export function route() {
   $$(".rail a.app").forEach((a) => a.classList.toggle("on", a.dataset.v === v.id));
   $$(".view").forEach((s) => s.classList.toggle("on", s.id === "view-" + v.id));
   $("#view-" + v.id).classList.toggle("scroll", !!v.scroll);
-  $("#ttl").textContent = v.title; $("#sub").textContent = v.sub || "";
+  const title = t(`view.${v.id}.title`, v.title), sub = t(`view.${v.id}.sub`, v.sub || "");
+  $("#ttl").textContent = title; $("#sub").textContent = sub;
   const el = $("#view-" + v.id);
   if (!v.mounted) { v.mounted = true; v.mount(el); }
   current = v;
   v.show && v.show(params);
-  document.title = v.id === "home" ? "VectorFall" : `${v.title} · VectorFall`;
+  document.title = v.id === "home" ? "VectorFall" : `${title} · VectorFall`;
   routeSubs.forEach((fn) => { try { fn(v, params); } catch (e) { /* shell */ } });
 }
 window.addEventListener("hashchange", route);
 export function shell(order) {
   $("#rail-apps").innerHTML = order.map((id) => id === "|" ? '<div class="sep"></div>' :
-    `<a class="app" href="#${id}" data-v="${id}">${icon(VIEWS[id].icon)}<span class="tip">${esc(VIEWS[id].title)}</span></a>`).join("");
+    `<a class="app" href="#${id}" data-v="${id}">${icon(VIEWS[id].icon)}<span class="tip">${esc(t(`view.${id}.title`, VIEWS[id].title))}</span></a>`).join("");
   $("#main").innerHTML = order.filter((x) => x !== "|").map((id) => `<section class="view" id="view-${id}"></section>`).join("");
   const cs = $("#corestrip");
   cs.innerHTML = Array.from({ length: 192 }, () => "<i></i>").join("");

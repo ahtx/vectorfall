@@ -1,0 +1,16 @@
+{
+  "view.forecast.title": "Forecast",
+  "view.forecast.sub": "millions of futures, one answer",
+  "forecast.questions": "Questions",
+  "forecast.settings": "Settings",
+  "forecast.run": "Run",
+  "forecast.run_count": "Run {n} futures",
+  "forecast.choose": "Choose a question on the left, set your numbers and press Run.",
+  "forecast.hint": "Set your numbers and press Run.",
+  "forecast.reset": "Back to the example numbers",
+  "forecast.futures": "Futures",
+  "forecast.detail": "Detail",
+  "forecast.project.name": "When will the project finish?",
+  "forecast.project.blurb": "Give each task a best, likely and worst case. See the real chance that you finish by your date.",
+  "canvas.deadline": "deadline"
+}
