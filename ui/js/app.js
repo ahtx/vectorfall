@@ -1,4 +1,5 @@
 import { register, route, shell, icon, views, esc, routeSubs, $, $$ } from "./core.js";
+import { init as initI18n, mountLangButton, t } from "./i18n.js";
 import home from "./home.js";
 import text from "./text.js";
 import vlm from "./vlm.js?v=1015k";
@@ -18,6 +19,8 @@ import lineage from "./lineage.js";
 import models from "./models.js";
 import { startShell } from "./os.js";
 import { initFold } from "./fold.js";
+
+await initI18n();
 
 [home, text, vlm, photo, sound, data, forecast, simulate, plan, reservoir, particles, fractal, life, console_, models, machine, lineage].forEach(register);
 
@@ -39,13 +42,14 @@ const GROUPS = [
 buildGroupedRail();
 
 startShell();
+mountLangButton();
 initFold(document.getElementById("main"));
 route();
 
 function appLink(id) {
   const v = views()[id];
   if (!v) return "";
-  return `<a class="app" href="#${id}" data-v="${id}">${icon(v.icon)}<span class="tip">${esc(v.title)}</span></a>`;
+  return `<a class="app" href="#${id}" data-v="${id}">${icon(v.icon)}<span class="tip">${esc(t(`view.${id}.title`, v.title))}</span></a>`;
 }
 
 function buildGroupedRail() {

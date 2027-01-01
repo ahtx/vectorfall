@@ -1,0 +1,16 @@
+{
+  "view.forecast.title": "Tahmin",
+  "view.forecast.sub": "milyonlarca gelecek, tek yanıt",
+  "forecast.questions": "Sorular",
+  "forecast.settings": "Ayarlar",
+  "forecast.run": "Çalıştır",
+  "forecast.run_count": "{n} gelecek çalıştır",
+  "forecast.choose": "Soldan bir soru seçin, sayılarınızı girin ve Çalıştır'a basın.",
+  "forecast.hint": "Sayılarınızı girin ve Çalıştır'a basın.",
+  "forecast.reset": "Örnek sayılara dön",
+  "forecast.futures": "Gelecekler",
+  "forecast.detail": "Ayrıntı",
+  "forecast.project.name": "Proje ne zaman bitecek?",
+  "forecast.project.blurb": "Her göreve iyi, olası ve kötü süre verin; tarihe kadar bitirme şansınızı görün.",
+  "canvas.deadline": "son tarih"
+}

@@ -2,26 +2,28 @@
 // finish date, a queue, the birthday problem). Left: the questions and their settings. Right: the answer in one
 // sentence, the main chart and the second chart. Same pane system as Simulate: no page scroll, nothing hidden.
 import { $, $$, api, esc, fail, fmt, icon, pane } from "./core.js";
+import { t } from "./i18n.js";
 import * as ch from "./charts.js";
 
 let specs = [], cur = null, last = null, ctl = null;
 const ICON = { retirement: "piggy", project: "gantt", queue: "states", birthday: "spark" };
 const SIMS = { retirement: "a million", project: "two million", queue: "20,000", birthday: "a million" };
+const SIMS_TR = { retirement: "1.000.000", project: "2.000.000", queue: "20.000", birthday: "1.000.000" };
 
 export default {
   id: "forecast", title: "Forecast", sub: "millions of futures, one answer", icon: "forecast",
   mount(el) {
     el.innerHTML = `<div class="ws side-l fc">
       <div class="col">
-        ${pane({ t: "Questions", cls: "fit", bcls: "flush", bid: "fc-list" })}
-        <section class="pane grow"><div class="pane-h"><div class="t" id="fc-ptitle">Settings</div><div class="tools"><button class="iconbtn" id="fc-reset" title="Back to the example numbers">${icon("undo")}</button></div></div>
+        ${pane({ t: esc(t("forecast.questions", "Questions")), cls: "fit", bcls: "flush", bid: "fc-list" })}
+        <section class="pane grow"><div class="pane-h"><div class="t" id="fc-ptitle">${esc(t("forecast.settings", "Settings"))}</div><div class="tools"><button class="iconbtn" id="fc-reset" title="${esc(t("forecast.reset", "Back to the example numbers"))}">${icon("undo")}</button></div></div>
           <div class="pane-b"><div class="fields" id="fc-params"></div></div>
-          <div class="pane-act"><button class="btn block" id="fc-go" data-primary>${icon("spark")} Run</button><div class="hint" id="fc-time">&nbsp;</div></div></section>
+          <div class="pane-act"><button class="btn block" id="fc-go" data-primary>${icon("spark")} ${esc(t("forecast.run", "Run"))}</button><div class="hint" id="fc-time">&nbsp;</div></div></section>
       </div>
       <div class="col">
-        <section class="pane fit sm-verdict" id="fc-verdict"><div class="hl" id="fc-hl">—</div><div class="txt"><div class="nm" id="fc-name"></div><p id="fc-sent">Choose a question on the left, set your numbers and press Run.</p></div><div class="facts" id="fc-facts"></div></section>
-        ${pane({ id: "fc-main", t: "Futures", meta: "", cls: "grow", body: `<div class="chartbox"><canvas id="fc-c1"></canvas></div>` })}
-        ${pane({ id: "fc-second", t: "Detail", meta: "", cls: "fc-second", body: `<div class="chartbox"><canvas id="fc-c2"></canvas></div>` })}
+        <section class="pane fit sm-verdict" id="fc-verdict"><div class="hl" id="fc-hl">—</div><div class="txt"><div class="nm" id="fc-name"></div><p id="fc-sent">${esc(t("forecast.choose", "Choose a question on the left, set your numbers and press Run."))}</p></div><div class="facts" id="fc-facts"></div></section>
+        ${pane({ id: "fc-main", t: esc(t("forecast.futures", "Futures")), meta: "", cls: "grow", body: `<div class="chartbox"><canvas id="fc-c1"></canvas></div>` })}
+        ${pane({ id: "fc-second", t: esc(t("forecast.detail", "Detail")), meta: "", cls: "fc-second", body: `<div class="chartbox"><canvas id="fc-c2"></canvas></div>` })}
       </div>
     </div>`;
     $("#fc-go").onclick = () => (ctl ? ctl.abort() : run());
@@ -35,7 +37,7 @@ export default {
 async function load() {
   try { specs = await api.get("/forecast"); } catch (e) { fail(e); $("#fc-list").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   $("#fc-list").innerHTML = `<div class="list">${specs.map((s) => `<div class="li" data-s="${s.id}"><div class="ic">${icon(ICON[s.id] || "forecast")}</div>
-    <div class="tx"><div class="nm">${esc(s.name)}</div><div class="sub">${esc(s.blurb)}</div></div></div>`).join("")}</div>`;
+    <div class="tx"><div class="nm">${esc(t(`forecast.${s.id}.name`, s.name))}</div><div class="sub">${esc(t(`forecast.${s.id}.blurb`, s.blurb))}</div></div></div>`).join("")}</div>`;
   $$("#fc-list [data-s]").forEach((b) => b.onclick = () => open(b.dataset.s));
   open(cur || specs[0].id);
 }
@@ -43,14 +45,16 @@ async function load() {
 function open(sid) {
   cur = sid; last = null;
   const s = specs.find((x) => x.id === sid); if (!s) return;
+  const name = t(`forecast.${sid}.name`, s.name), blurb = t(`forecast.${sid}.blurb`, s.blurb);
   $$("#fc-list [data-s]").forEach((b) => b.classList.toggle("on", b.dataset.s === sid));
-  $("#fc-ptitle").textContent = s.name;
+  $("#fc-ptitle").textContent = name;
   $("#fc-params").innerHTML = s.params.map(field).join("");
   $$("#fc-params input[type=range]").forEach((i) => { i.oninput = () => { const v = $("#v-" + i.dataset.k); if (v) v.textContent = fmtParam(i); }; i.oninput(); });
-  $("#fc-go").innerHTML = `${icon("spark")} Run ${SIMS[sid] || "many"} futures`;
+  const count = document.documentElement.lang === "tr" ? SIMS_TR[sid] : SIMS[sid];
+  $("#fc-go").innerHTML = `${icon("spark")} ${esc(t("forecast.run_count", "Run {n} futures").replace("{n}", count || "many"))}`;
   $("#fc-time").innerHTML = "&nbsp;";
-  $("#fc-hl").className = "hl"; $("#fc-hl").textContent = "—"; $("#fc-name").textContent = s.name;
-  $("#fc-sent").textContent = s.blurb + " Set your numbers and press Run.";
+  $("#fc-hl").className = "hl"; $("#fc-hl").textContent = "—"; $("#fc-name").textContent = name;
+  $("#fc-sent").textContent = blurb + " " + t("forecast.hint", "Set your numbers and press Run.");
   $("#fc-facts").innerHTML = "";
   ["#fc-c1", "#fc-c2"].forEach((c) => { const cv = $(c); cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); });
   $("#fc-main .meta").textContent = ""; $("#fc-second").hidden = true;
