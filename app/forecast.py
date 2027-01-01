@@ -204,7 +204,7 @@ def queue(p):
 
 
 def birthday(p):
-    top = min(100, int(p["max"]))
+    top = max(2, min(100, int(p["max"])))
     trials = 300_000
 
     def job():
@@ -228,22 +228,29 @@ def birthday(p):
             del b, seen, first, rows
             cp.get_default_memory_pool().free_all_blocks()
             done += c
-        cum = cp.cumsum(counts)[2:top + 1] / trials
+        cum = cp.cumsum(counts)[2:top + 1] / done
         sync()
-        return [float(x) for x in cp.asnumpy(cum)], time.time() - t0
-    sim, dt = run_on_gpu(job, "forecast: birthday", 180)
+        return [float(x) for x in cp.asnumpy(cum)], done, time.time() - t0
+    sim, completed, dt = run_on_gpu(job, "forecast: birthday", 180)
     exact = []
     q = 1.0
     for nppl in range(2, top + 1):
         q *= (365 - (nppl - 1)) / 365
         exact.append(1 - q)
-    n50 = next(i + 2 for i, v in enumerate(sim) if v >= 0.5)
-    sentence = "With only {} people in a room, it is more probable than not that two have the same birthday.".format(n50)
-    return {"headline": "{} people".format(n50), "sentence": sentence, "tone": "good",
+    n50 = next((i + 2 for i, v in enumerate(sim) if v >= 0.5), None)
+    if n50 is None:
+        headline = "Below 50%"
+        sentence = "The simulated chance of a shared birthday stayed below 50% for groups of up to {} people.".format(top)
+    else:
+        headline = "{} people".format(n50)
+        sentence = "At {} people, the simulated chance of a shared birthday first reached at least 50%.".format(n50)
+    # Each trial contributes one observation at every group size on the chart.
+    return {"headline": headline, "sentence": sentence, "tone": "good",
             "chart": {"type": "lines", "x": list(range(2, top + 1)), "series": [{"name": "simulated", "y": sim}, {"name": "exact maths", "y": exact}],
                       "unit": "%", "title": "Chance two people share a birthday"},
-            "facts": [["rooms simulated", "1,000,000"], ["total rooms", "{:,}".format(trials * (top - 1))]],
-            "paths": trials * (top - 1), "ms": round(dt * 1000, 1)}
+            "facts": [["independent trials", "{:,}".format(completed)],
+                      ["group observations", "{:,}".format(completed * len(sim))]],
+            "paths": completed, "ms": round(dt * 1000, 1)}
 
 
 RUN = {"retirement": retirement, "project": project, "queue": queue, "birthday": birthday}

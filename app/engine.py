@@ -139,7 +139,15 @@ class _GPUWorker:
         self.log, self.seq = [], 0           # System log: every run on the card, folded (see _note)
         self.busy_ms, self.runs = 0.0, 0     # running totals: the registry diffs these to time a model on the card
         self.t = threading.Thread(target=self._run, daemon=True)
-        self.t.start()
+        self._start_lock = threading.Lock()
+
+    def start(self):
+        # Importing the API for CPU tools must not race CUDA startup with interpreter exit.
+        with self._start_lock:
+            if self.t.ident is None:
+                self.t.start()
+            elif not self.t.is_alive():
+                raise GPUBusy("The GPU worker stopped. Restart the server and check its log.")
 
     def _next(self):
         while True:
@@ -216,6 +224,7 @@ class _GPUWorker:
         return self.seq
 
     def submit(self, fn, label="", timeout=120, lane=None):
+        self.start()
         fut = Future()
         fut.waited_ms = fut.gpu_ms = 0.0
         self.q.put((fn, fut, label, timeout, lane_of(label) if lane is None else int(lane)))
@@ -260,6 +269,7 @@ def _start_worker():
     gpulease.call("gpu_acquire", {"consumer": "vectorfall", "ttl_s": 180})
     try:
         w = _GPUWorker()
+        w.start()
         deadline = time.time() + 180
         while not w.ready and w.t.is_alive() and time.time() < deadline:
             time.sleep(0.1)

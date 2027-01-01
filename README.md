@@ -1,7 +1,7 @@
 # VectorFall
 
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
-[![Release 0.1.0](https://img.shields.io/badge/release-0.1.0-lightgrey.svg)](https://github.com/ahtx/vectorfall/releases)
+[![Release 0.1.1](https://img.shields.io/badge/release-0.1.1-lightgrey.svg)](https://github.com/ahtx/vectorfall/releases)
 
 ![VectorFall 0.1 on a 1 GB Quadro K420: the Lineage hall with a code-drawn Cray-1 and every TOP500 leader since 1976, with the Planner, the Photo Lab and the Particle Lab below](docs/images/vectorfall-0.1.png)
 
@@ -15,12 +15,23 @@ card. Every operation is a registered model. You can use each model from the web
 (`/v1`, OpenAPI 3.1), from JSON-RPC 2.0 (`/v1/rpc`), from MCP (`/mcp`, for AI agents) and from the `vf` command-line
 client.
 
+## What changed in 0.1.1
+
+- The birthday chart shows the number of independent trials and the number of group observations.
+  If the chance stays below 50%, the chart tells you that. Try a maximum group size of 10.
+- A market refresh checks source data before it replaces the cache. Each new panel includes its metadata.
+  You can still read panels from 0.1.0. Back up your data before you upgrade.
+- The doctor reports whether you set the optional SEC contact. It does not show the contact.
+- With the default settings, an API import no longer starts the CUDA worker. The server starts it on startup.
+
+For two quick checks, see [the release notes](CHANGELOG.md).
+
 ## Install in three commands
 
 On Linux, with Docker or Podman and the NVIDIA driver:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.0/install.sh
+curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.1/install.sh
 bash install.sh
 vfctl status
 ```
@@ -49,7 +60,7 @@ On newer cards, the driver compiles the PTX code for the card.
 | Maxwell | sm_50 to sm_53 | GTX 750/900, Quadro K1200, M4000 | 580 or earlier (580 is the last branch for Maxwell) | Tested: Quadro K1200 |
 | Pascal | sm_60 to sm_62 | GTX 10 series, Quadro P series, Tesla P100 | 580 or earlier | Tested: GTX 1080 |
 | Volta | sm_70, sm_72 | Titan V, Tesla V100 | 580 or earlier | Expected to work, not tested yet |
-| Turing | sm_75 | RTX 20 series, GTX 16 series, T4 | current | Expected to work, not tested yet |
+| Turing | sm_75 | RTX 20 series, GTX 16 series, T4 | current | Community report: RTX 2080 Ti on 0.1.0 (PR #4) |
 | Ampere | sm_80 to sm_87 | RTX 30 series, A100, A2000 | current | RTX 3080 tested with the rc3 image (PTX) |
 | Ada Lovelace | sm_89 | RTX 40 series, L4 | current | Expected to work (PTX), not tested yet |
 | Hopper, Blackwell | sm_90 to sm_120 | H100, RTX 50 series | current | Expected to work (PTX), not tested yet |
@@ -102,7 +113,7 @@ it. [.env.example](.env.example) lists every key. After you change `.env`, run `
 | --- | --- | --- |
 | `VF_GPU` | The card: a UUID or an index from `nvidia-smi -L` | chosen by the installer |
 | `VF_ENGINE` | `docker` or `podman` | the engine that works |
-| `VF_IMAGE` | The image | `ghcr.io/ahtx/vectorfall:0.1.0` |
+| `VF_IMAGE` | The image | `ghcr.io/ahtx/vectorfall:0.1.1` |
 | `VF_BIND` | `127.0.0.1` (this computer only) or `0.0.0.0` (the local network too) | `127.0.0.1` |
 | `VF_PORT`, `VF_TLS_PORT` | The HTTP port and the HTTPS port | `8092`, `8493` |
 | `VF_DATA` | The data folder | `./data` |
@@ -116,7 +127,7 @@ use it.
 ## Build the image
 
 ```sh
-docker build -t ghcr.io/ahtx/vectorfall:0.1.0 --build-arg VF_VERSION=$(cat VERSION) .
+docker build -t ghcr.io/ahtx/vectorfall:0.1.1 --build-arg VF_VERSION=$(cat VERSION) .
 ```
 
 The build uses only public sources: Ubuntu 18.04 (pinned by digest) and the CUDA 10.2 installer from NVIDIA (pinned
@@ -130,6 +141,8 @@ stored data, run `vf test`. To test the API contract against a running server, r
 `VF_URL=http://localhost:8092 python3 tests/test_api_contract.py`.
 
 ## Acknowledgements
+
+Thank you to @onkanat for the detailed issue reports and the community tests on the RTX 2080 Ti.
 
 VectorFall stands on the work of many people. Thank you to the authors of NVIDIA CUDA, CuPy, NumPy, SciPy,
 FastAPI, Uvicorn, Pydantic, Pillow, pdfminer.six, python-docx, python-pptx, openpyxl, XlsxWriter and three.js.

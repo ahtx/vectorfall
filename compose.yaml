@@ -8,7 +8,7 @@
 name: vectorfall
 services:
   vectorfall:
-    image: ${VF_IMAGE:-ghcr.io/ahtx/vectorfall:0.1.0}
+    image: ${VF_IMAGE:-ghcr.io/ahtx/vectorfall:0.1.1}
     build: .
     container_name: ${VF_NAME:-vectorfall}
     restart: unless-stopped

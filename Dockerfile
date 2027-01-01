@@ -5,7 +5,7 @@
 # run the same kernels: CuPy compiles them at run time with NVRTC, and the driver JIT-compiles the PTX for the card.
 # The host needs the NVIDIA driver (470 for Kepler) and the NVIDIA Container Toolkit (Docker) or a CDI spec (Podman).
 #
-#   docker build -t ghcr.io/ahtx/vectorfall:0.1.0 \
+#   docker build -t ghcr.io/ahtx/vectorfall:0.1.1 \
 #       --build-arg VF_VERSION=$(cat VERSION) --build-arg VF_REVISION=$(git rev-parse --short HEAD) .
 #
 # NVIDIA removed the CUDA 10.2 images from Docker Hub. This file installs the toolkit from NVIDIA's runfile into a

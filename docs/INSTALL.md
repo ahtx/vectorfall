@@ -24,7 +24,7 @@ The command must show your card. If it shows an error, install the driver first.
 ## Install with the installer
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.0/install.sh
+curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.1/install.sh
 bash install.sh
 ```
 
@@ -35,7 +35,7 @@ The installer does these steps. Each step shows OK, WARN or FAIL. A FAIL shows t
 | 1. The computer | Checks Linux, x86-64, Python 3, and the container engine (Docker first, then Podman). |
 | 2. The driver and the GPU access | Checks `nvidia-smi`. For Docker, checks the NVIDIA Container Toolkit. For Podman, checks the CDI spec. |
 | 3. Settings | Makes the VectorFall folder (default `~/vectorfall`) with `.env`, `vfctl` and the compose files. Asks which card to use. |
-| 4. The image | Gets `ghcr.io/ahtx/vectorfall:0.1.0`, or builds it with `--build`. |
+| 4. The image | Gets `ghcr.io/ahtx/vectorfall:0.1.1`, or builds it with `--build`. |
 | 5. The card in a container | Starts a test container and checks that it sees the card. |
 | 6. The server | Puts the `vfctl` command in `~/.local/bin`, starts the server, waits until it answers and shows the address. |
 
@@ -114,7 +114,7 @@ You can use Docker Compose or Podman Compose with the same `.env` file.
    ```sh
    mkdir ~/vectorfall && cd ~/vectorfall
    for f in compose.yaml compose.podman.yaml .env.example vfctl; do
-     curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.0/$f
+     curl -fsSLO https://raw.githubusercontent.com/ahtx/vectorfall/v0.1.1/$f
    done
    cp .env.example .env
    ```
@@ -159,7 +159,7 @@ need the Linux installer.
    ```powershell
    docker run -d --name vectorfall --restart unless-stopped --gpus "device=GPU-..." `
      -p 127.0.0.1:8092:8092 -p 127.0.0.1:8493:8493 -v vectorfall-data:/srv/data `
-     ghcr.io/ahtx/vectorfall:0.1.0
+     ghcr.io/ahtx/vectorfall:0.1.1
    ```
 
 5. Open `http://localhost:8092`.

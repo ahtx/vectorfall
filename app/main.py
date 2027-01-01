@@ -141,6 +141,7 @@ _TRUSTED_NETS = [ipaddress.ip_network(s.strip(), strict=False)
 
 @app.on_event("startup")
 async def _startup():
+    engine.worker.start()
     from . import tls
     asyncio.ensure_future(tls.start())
     async def warm():

@@ -16,6 +16,7 @@ import json
 import os
 import re
 import time
+import tempfile
 import urllib.request
 
 import numpy as np
@@ -27,31 +28,107 @@ UA_SEC = "VectorFall research script " + os.environ.get("VF_SEC_CONTACT", "(cont
 START = 2007
 
 
+SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+CONSTITUENTS_URL = "https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&action=raw"
+CHANGES_URL = "https://en.wikipedia.org/w/index.php?title=Historical_components_of_the_S%26P_500&action=raw"
+REQUIRED_SOURCES = {
+    SEC_TICKERS_URL: "SEC ticker list",
+    CONSTITUENTS_URL: "Wikipedia constituents",
+    CHANGES_URL: "Wikipedia changes",
+}
+
+
 def _iso(x):
     return dt.datetime.strptime(x[:10], "%Y-%m-%d").date()
 
 
 def _get(url, ua=UA_WEB, tries=3):
+    reason = "no response"
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept-Encoding": "identity"})
             with urllib.request.urlopen(req, timeout=40) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001
-            if getattr(e, "code", 0) == 404:
-                return None
-            time.sleep(1.5 * (i + 1))
+            status = getattr(e, "code", 0)
+            reason = "HTTP {}".format(status) if status else type(e).__name__
+            if status in (401, 403, 404, 429):
+                break
+            if i + 1 < tries:
+                time.sleep(1.5 * (i + 1))
+    if url in REQUIRED_SOURCES:
+        hint = "Check the source and network before retrying."
+        if url == SEC_TICKERS_URL and reason == "HTTP 403":
+            hint = "Check VF_SEC_CONTACT in .env and SEC access from this network before retrying."
+        raise ValueError("{} download failed ({}). {}".format(REQUIRED_SOURCES[url], reason, hint))
     return None
+
+
+def _check_payload(name, body):
+    """Validate a candidate before replacing the last usable raw response."""
+    tables = {"sp500.wiki": ("constituents", "S&P 500 constituents"),
+              "hist.wiki": ("changes", "S&P 500 change history")}
+    if name in tables:
+        table, title = tables[name]
+        text = body.decode("utf-8", "replace")
+        marker = 'id="{}"'.format(table)
+        section = text.partition(marker)[2]
+        rows, end, _ = section.partition("\n|}")
+        if (text.lstrip().startswith("<") or not end or "\n|-" not in rows
+                or not any(len(_cells(row)) >= (7 if table == "constituents" else 5)
+                           for row in rows.split("\n|-")[2:])):
+            raise ValueError("Wikipedia returned an invalid table for " + title)
+    elif name.endswith(".json"):
+        data = json.loads(body)
+        if not isinstance(data, dict) or not data:
+            raise ValueError("Missing JSON data")
+        if name == "company_tickers.json":
+            for item in data.values():
+                if not isinstance(item, dict) or not isinstance(item.get("ticker"), str) or not item["ticker"].strip():
+                    raise ValueError("Missing SEC ticker")
+                int(item.get("cik_str"))
+        elif name.startswith("px/"):
+            result = data["chart"]["result"][0]
+            if not result["timestamp"] or not result["indicators"]["quote"][0]["close"]:
+                raise ValueError("Missing prices")
+        elif name.startswith("frames/") and not (isinstance(data.get("data"), list) and data["data"]):
+            raise ValueError("Missing frame data")
+        elif name.startswith("cc/") and not data.get("units"):
+            raise ValueError("Missing units")
+        elif name.startswith("sub/") and "sic" not in data:
+            raise ValueError("Missing SIC")
 
 
 def _cache(name, fetch, refresh=False):
     p = os.path.join(ROOT, "raw", name)
-    if not refresh and os.path.exists(p):
-        return open(p, "rb").read()
-    b = fetch()
-    if b is not None:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        open(p, "wb").write(b)
+    cached = not refresh and os.path.exists(p)
+    if cached:
+        with open(p, "rb") as f:
+            b = f.read()
+    else:
+        b = fetch()
+    # Let the caller handle absent sources. Historical tickers can disappear.
+    if b is None:
+        return None
+    try:
+        _check_payload(name, b)
+    except (ValueError, KeyError, IndexError, TypeError, OverflowError) as exc:
+        if name in ("sp500.wiki", "hist.wiki"):
+            raise ValueError("Invalid Wikipedia data for {}. Check the source and retry.".format(name)) from exc
+        if name == "company_tickers.json":
+            raise ValueError("Invalid SEC ticker list. Check the source and retry.") from exc
+        return None
+    if not cached:
+        folder = os.path.dirname(p)
+        os.makedirs(folder, exist_ok=True)
+        tmp = tempfile.NamedTemporaryFile(dir=folder, delete=False)
+        try:
+            with tmp:
+                tmp.write(b)
+            os.replace(tmp.name, p)
+        finally:
+            if os.path.exists(tmp.name):
+                os.unlink(tmp.name)
     return b
 
 
@@ -76,7 +153,7 @@ def _plain(s):
 
 
 def constituents(refresh=False):
-    w = _cache("sp500.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=List_of_S%26P_500_companies&action=raw"), refresh).decode()
+    w = _cache("sp500.wiki", lambda: _get(CONSTITUENTS_URL), refresh).decode()
     t = w[w.index('id="constituents"'):]
     t = t[:t.index("\n|}")]
     out = []
@@ -90,7 +167,7 @@ def constituents(refresh=False):
 
 
 def changes(refresh=False):
-    w = _cache("hist.wiki", lambda: _get("https://en.wikipedia.org/w/index.php?title=Historical_components_of_the_S%26P_500&action=raw"), refresh).decode()
+    w = _cache("hist.wiki", lambda: _get(CHANGES_URL), refresh).decode()
     t = w[w.index('id="changes"'):]
     t = t[:t.index("\n|}")]
     out = []
@@ -137,7 +214,7 @@ def membership(cons, chg, dates):
 
 # ---------------------------------------------------------------- SEC
 def ticker_ciks(refresh=False):
-    b = _cache("company_tickers.json", lambda: _get("https://www.sec.gov/files/company_tickers.json", UA_SEC), refresh)
+    b = _cache("company_tickers.json", lambda: _get(SEC_TICKERS_URL, UA_SEC), refresh)
     return {v["ticker"].upper().replace("-", "."): int(v["cik_str"]) for v in json.loads(b).values()}
 
 
@@ -385,11 +462,33 @@ def build(refresh=False, log=print):
     for d, s_ in mem.items():
         for t in s_:
             inidx[ti[t], di[d]] = True
+    if not np.any(inidx & np.isfinite(cap) & (cap > 0) & np.isfinite(px) & (px > 0)):
+        raise ValueError("No usable market caps and prices for index members")
+    meta = {"info": info, "changes": chg, "built": dt.datetime.utcnow().isoformat() + "Z"}
     os.makedirs(ROOT, exist_ok=True)
-    np.savez_compressed(os.path.join(ROOT, "panel.npz"), cap=cap, px=px, inidx=inidx,
-                        dates=np.array([d.isoformat() for d in dates]), tickers=np.array(tick))
-    json.dump({"info": info, "changes": chg, "built": dt.datetime.utcnow().isoformat() + "Z"}, open(os.path.join(ROOT, "meta.json"), "w"))
-    return coverage()
+    tmp = tempfile.NamedTemporaryFile(dir=ROOT, delete=False)
+    try:
+        with tmp:
+            np.savez_compressed(tmp, cap=cap, px=px, inidx=inidx, meta_json=json.dumps(meta),
+                                dates=np.array([d.isoformat() for d in dates]), tickers=np.array(tick))
+        # Read every member before publishing. A new generation must stand alone.
+        panel, _ = _read_panel(tmp.name)
+        report = _coverage(panel)
+        os.replace(tmp.name, os.path.join(ROOT, "panel.npz"))
+        return report
+    finally:
+        if os.path.exists(tmp.name):
+            os.unlink(tmp.name)
+
+
+def _read_panel(path, legacy_meta=None):
+    with np.load(path, allow_pickle=False) as z:
+        if "meta_json" in z.files or legacy_meta is None:
+            meta = json.loads(z["meta_json"].item())
+        else:
+            with open(legacy_meta, encoding="utf-8") as f:
+                meta = json.load(f)
+        return {k: z[k] for k in ("cap", "px", "inidx", "dates", "tickers")}, meta
 
 
 def load():
@@ -398,13 +497,15 @@ def load():
         raise Refused("The S&P 500 history is not on this machine yet. Download it once with "
                       "`vf run particles.refresh --source sp500` (a few minutes; Wikipedia, SEC and Yahoo). "
                       "The Countries (GDP) world works now.", 409)
-    z = np.load(os.path.join(ROOT, "panel.npz"))
-    meta = json.load(open(os.path.join(ROOT, "meta.json")))
-    return {k: z[k] for k in z.files}, meta
+    return _read_panel(os.path.join(ROOT, "panel.npz"), os.path.join(ROOT, "meta.json"))
 
 
 def coverage():
-    P, meta = load()
+    P, _ = load()
+    return _coverage(P)
+
+
+def _coverage(P):
     cap, inidx, dates = P["cap"], P["inidx"], P["dates"]
     rows = []
     for j in range(0, len(dates), 12):

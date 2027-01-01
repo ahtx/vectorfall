@@ -13,7 +13,7 @@
 # Copyright (c) 2026 Amir Husain. SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0.
 set -euo pipefail
 
-VF_VERSION="0.1.0"
+VF_VERSION="0.1.1"
 DIR="${VF_HOME:-$HOME/vectorfall}"
 IMAGE="${VF_IMAGE:-ghcr.io/ahtx/vectorfall:${VF_VERSION}}"
 RAW="${VF_RAW:-https://raw.githubusercontent.com/ahtx/vectorfall/v${VF_VERSION}}"

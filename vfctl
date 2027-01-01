@@ -31,7 +31,7 @@ import time
 import urllib.error
 import urllib.request
 
-VFCTL_VERSION = "0.1.0"
+VFCTL_VERSION = "0.1.1"
 DEFAULTS = {
     "VF_ENGINE": "",                      # docker | podman (empty: the one that works)
     "VF_IMAGE": "ghcr.io/ahtx/vectorfall:" + VFCTL_VERSION,
@@ -457,6 +457,10 @@ def cmd_doctor(c, quick=False):
     r = Report()
     e = engine(c)
     say("VectorFall doctor  (folder {}, engine {})\n".format(HOME, e))
+    if c.get("VF_SEC_CONTACT", "").strip():
+        say("S&P 500 refresh: VF_SEC_CONTACT is set. This does not test access to the SEC.")
+    else:
+        say("S&P 500 refresh (optional): set VF_SEC_CONTACT in .env before you download SEC data.")
     # 1. the container engine
     code, out = sh([e, "info"], timeout=30)
     if code == 0:
