@@ -7,7 +7,8 @@ import * as ch from "./charts.js";
 
 let specs = [], cur = null, last = null, ctl = null;
 const ICON = { retirement: "piggy", project: "gantt", queue: "states", birthday: "spark" };
-const SIMS = { retirement: "1,000,000", project: "2,000,000", queue: "20,000", birthday: "1,000,000" };
+const SIMS = { retirement: "a million", project: "two million", queue: "20,000", birthday: "a million" };
+const SIMS_TR = { retirement: "1.000.000", project: "2.000.000", queue: "20.000", birthday: "1.000.000" };
 
 export default {
   id: "forecast", title: "Forecast", sub: "millions of futures, one answer", icon: "forecast",
@@ -49,7 +50,8 @@ function open(sid) {
   $("#fc-ptitle").textContent = name;
   $("#fc-params").innerHTML = s.params.map(field).join("");
   $$("#fc-params input[type=range]").forEach((i) => { i.oninput = () => { const v = $("#v-" + i.dataset.k); if (v) v.textContent = fmtParam(i); }; i.oninput(); });
-  $("#fc-go").innerHTML = `${icon("spark")} ${esc(t("forecast.run_count", "Run {n} futures").replace("{n}", SIMS[sid] || "many"))}`;
+  const count = document.documentElement.lang === "tr" ? SIMS_TR[sid] : SIMS[sid];
+  $("#fc-go").innerHTML = `${icon("spark")} ${esc(t("forecast.run_count", "Run {n} futures").replace("{n}", count || "many"))}`;
   $("#fc-time").innerHTML = "&nbsp;";
   $("#fc-hl").className = "hl"; $("#fc-hl").textContent = "—"; $("#fc-name").textContent = name;
   $("#fc-sent").textContent = blurb + " " + t("forecast.hint", "Set your numbers and press Run.");
